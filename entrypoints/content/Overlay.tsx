@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { browser } from 'wxt/browser';
 import type {
   TranslateMessage,
@@ -144,8 +144,14 @@ export function Overlay({ host }: { host: HTMLElement }) {
   }
 
   const { text, position, response } = view;
+  // Chỗ còn lại tính từ góc trên trái của khung, để kéo to không tràn khỏi màn hình
+  const panelStyle = {
+    ...position,
+    '--room-x': `${window.innerWidth - position.left - 8}px`,
+    '--room-y': `${window.innerHeight - position.top - 8}px`,
+  } as CSSProperties;
   return (
-    <section className="panel" style={position} aria-label="Bản dịch">
+    <section className="panel" style={panelStyle} aria-label="Bản dịch">
       <header>
         <strong>
           {response?.ok && `${response.sourceLang} `}→ {LANGUAGES[settings.targetLang]}

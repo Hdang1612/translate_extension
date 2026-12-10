@@ -35,7 +35,13 @@
   flex-direction: column;
   gap: 8px;
   width: 320px;
-  max-height: 260px;
+  min-width: 260px;
+  min-height: 160px;
+  max-width: var(--room-x);
+  max-height: var(--room-y);
+  /* Tay kéo ở góc dưới phải; resize chỉ có tác dụng khi overflow khác visible */
+  resize: both;
+  overflow: hidden;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -51,7 +57,10 @@ footer { display: flex; justify-content: flex-end; }
 .result { overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
 
 .source { flex-shrink: 0; max-height: 64px; color: var(--muted); font-size: 12px; }
-.result { min-height: 40px; padding: 8px; border-radius: 8px; background: var(--surface); }
+.result { flex: 1; min-height: 40px; max-height: 100px; padding: 8px; border-radius: 8px; background: var(--surface); }
+
+/* Sau khi người dùng kéo, trình duyệt ghi height vào style: lúc đó cho bản dịch giãn hết khung */
+.panel[style*='height:'] .result { max-height: none; }
 
 .panel button {
   padding: 4px 10px;
