@@ -1,0 +1,65 @@
+/* Chạy trong Shadow DOM. Dùng px vì rem phụ thuộc cỡ chữ của từng trang web. */
+:host {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #1c1d21);
+  --surface: light-dark(#f4f5f7, #26282e);
+  --text: light-dark(#1a1b1e, #e8e9ec);
+  --muted: light-dark(#6b6f76, #9a9ea6);
+  --border: light-dark(#dcdee3, #3a3d45);
+  --accent: light-dark(#3b5bdb, #8ea2ff);
+  --on-accent: light-dark(#ffffff, #14161c);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.trigger,
+.panel {
+  position: fixed;
+  font: 14px/1.5 system-ui, sans-serif;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.2);
+}
+
+.trigger {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  max-height: 260px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+}
+
+header { display: flex; align-items: center; justify-content: space-between; }
+footer { display: flex; justify-content: flex-end; }
+
+.source,
+.result { overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.source { flex-shrink: 0; max-height: 64px; color: var(--muted); font-size: 12px; }
+.result { min-height: 40px; padding: 8px; border-radius: 8px; background: var(--surface); }
+
+.panel button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}

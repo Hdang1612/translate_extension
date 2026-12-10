@@ -1,0 +1,51 @@
+/* Style chung cho popup và options. Đổi màu giao diện ở các biến bên dưới. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #1c1d21);
+  --surface: light-dark(#f4f5f7, #26282e);
+  --text: light-dark(#1a1b1e, #e8e9ec);
+  --muted: light-dark(#6b6f76, #9a9ea6);
+  --border: light-dark(#dcdee3, #3a3d45);
+  --accent: light-dark(#3b5bdb, #8ea2ff);
+  --on-accent: light-dark(#ffffff, #14161c);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+h1 { margin: 0; font-size: 16px; }
+
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field > span { color: var(--muted); font-size: 12px; }
+
+select,
+input[type='text'],
+input[type='password'] {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+button {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+.hint { margin: 0; color: var(--muted); font-size: 12px; }

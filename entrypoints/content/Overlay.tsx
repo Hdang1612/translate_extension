@@ -1,0 +1,141 @@
+import { useEffect, useRef, useState } from 'react';
+import { browser } from 'wxt/browser';
+import type { TranslateMessage, TranslateResponse } from '../../utils/messages';
+import { LANGUAGES } from '../../utils/settings';
+import { useSettings } from '../../utils/useSettings';
+import { placeNear, type Point } from './position';
+
+const PANEL = { width: 320, height: 260 };
+const TRIGGER = { width: 32, height: 32 };
+
+// Ba trạng thái: chưa có gì (null) → nút nhỏ (trigger) → khung dịch (panel)
+type View =
+  | { kind: 'trigger'; text: string; rect: DOMRect }
+  | { kind: 'panel'; text: string; position: Point; response: TranslateResponse | null };
+
+export function Overlay({ host }: { host: HTMLElement }) {
+  const [settings] = useSettings();
+  const [view, setView] = useState<View | null>(null);
+  const [copyLabel, setCopyLabel] = useState('Copy');
+  const requestId = useRef(0);
+  const enabled = settings?.enabled ?? false;
+
+  const close = () => {
+    requestId.current += 1;
+    setView(null);
+  };
+
+  useEffect(() => {
+    if (!enabled) {
+      close();
+      return;
+    }
+
+    // Sự kiện phát ra từ trong khung của mình thì bỏ qua
+    const isOwn = (event: Event) => event.composedPath().includes(host);
+
+    const onMouseUp = (event: MouseEvent) => {
+      if (isOwn(event) || event.button !== 0) return;
+      // Chờ một nhịp để trình duyệt cập nhật vùng chọn
+      setTimeout(() => {
+        const selection = window.getSelection();
+        const text = selection?.toString().trim();
+        if (!selection || !text || selection.rangeCount === 0) return;
+        const rect = selection.getRangeAt(0).getBoundingClientRect();
+        setView((current) => (current?.kind === 'panel' ? current : { kind: 'trigger', text, rect }));
+      });
+    };
+    const onMouseDown = (event: MouseEvent) => {
+      if (!isOwn(event)) close();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    // Cuộn trang thì nút nhỏ lệch chỗ nên ẩn đi
+    const onScroll = () => setView((current) => (current?.kind === 'trigger' ? null : current));
+
+    document.addEventListener('mouseup', onMouseUp, true);
+    document.addEventListener('mousedown', onMouseDown, true);
+    document.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      document.removeEventListener('mouseup', onMouseUp, true);
+      document.removeEventListener('mousedown', onMouseDown, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [enabled, host]);
+
+  if (!settings || !enabled || !view) return null;
+
+  const openPanel = async (text: string, rect: DOMRect) => {
+    const id = ++requestId.current;
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const position = placeNear(rect, PANEL, viewport);
+    setCopyLabel('Copy');
+    setView({ kind: 'panel', text, position, response: null });
+
+    const message: TranslateMessage = {
+      type: 'translate',
+      text,
+      targetLang: settings.targetLang,
+      tone: settings.tone,
+    };
+    let response: TranslateResponse;
+    try {
+      response = await browser.runtime.sendMessage<TranslateMessage, TranslateResponse>(message);
+    } catch {
+      // Hay gặp sau khi reload extension mà chưa tải lại trang
+      response = { ok: false, error: 'Mất kết nối với extension. Tải lại trang rồi thử lại.' };
+    }
+    // Đã đóng hoặc đã mở đoạn khác trong lúc chờ thì bỏ kết quả cũ
+    if (id === requestId.current) setView({ kind: 'panel', text, position, response });
+  };
+
+  const copy = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyLabel('Đã copy');
+    } catch {
+      setCopyLabel('Không copy được');
+    }
+  };
+
+  if (view.kind === 'trigger') {
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const position = placeNear(view.rect, TRIGGER, viewport);
+    return (
+      <button
+        type="button"
+        className="trigger"
+        style={position}
+        aria-label="Dịch đoạn đã chọn"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => void openPanel(view.text, view.rect)}
+      >
+        文A
+      </button>
+    );
+  }
+
+  const { text, position, response } = view;
+  return (
+    <section className="panel" style={position} aria-label="Bản dịch">
+      <header>
+        <strong>
+          {response?.ok && `${response.sourceLang} `}→ {LANGUAGES[settings.targetLang]}
+        </strong>
+        <button type="button" onClick={close} aria-label="Đóng">✕</button>
+      </header>
+      <p className="source">{text}</p>
+      <p className="result" role="status">
+        {!response ? 'Đang dịch…' : response.ok ? response.translation : response.error}
+      </p>
+      {response?.ok && (
+        <footer>
+          <button type="button" onClick={() => void copy(response.translation)}>{copyLabel}</button>
+        </footer>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,5 @@
+body { width: 280px; }
+main { display: grid; gap: 12px; padding: 16px; }
+header { display: flex; align-items: center; justify-content: space-between; }
+.toggle { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
+.toggle input { accent-color: var(--accent); }
