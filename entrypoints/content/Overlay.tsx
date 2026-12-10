@@ -1,12 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
-import type { TranslateMessage, TranslateResponse } from '../../utils/messages';
+import type {
+  TranslateMessage,
+  TranslateResponse,
+  TranslateSelectionMessage,
+} from '../../utils/messages';
 import { LANGUAGES } from '../../utils/settings';
 import { useSettings } from '../../utils/useSettings';
 import { placeNear, type Point } from './position';
 
 const PANEL = { width: 320, height: 260 };
 const TRIGGER = { width: 32, height: 32 };
+
+/** Đoạn đang bôi đen và vị trí của nó trên màn hình. */
+function readSelection() {
+  const selection = window.getSelection();
+  const text = selection?.toString().trim();
+  if (!selection || !text || selection.rangeCount === 0) return null;
+  return { text, rect: selection.getRangeAt(0).getBoundingClientRect() };
+}
 
 // Ba trạng thái: chưa có gì (null) → nút nhỏ (trigger) → khung dịch (panel)
 type View =
@@ -18,6 +30,7 @@ export function Overlay({ host }: { host: HTMLElement }) {
   const [view, setView] = useState<View | null>(null);
   const [copyLabel, setCopyLabel] = useState('Copy');
   const requestId = useRef(0);
+  const shortcutRef = useRef(() => {});
   const enabled = settings?.enabled ?? false;
 
   const close = () => {
@@ -38,11 +51,9 @@ export function Overlay({ host }: { host: HTMLElement }) {
       if (isOwn(event) || event.button !== 0) return;
       // Chờ một nhịp để trình duyệt cập nhật vùng chọn
       setTimeout(() => {
-        const selection = window.getSelection();
-        const text = selection?.toString().trim();
-        if (!selection || !text || selection.rangeCount === 0) return;
-        const rect = selection.getRangeAt(0).getBoundingClientRect();
-        setView((current) => (current?.kind === 'panel' ? current : { kind: 'trigger', text, rect }));
+        const selected = readSelection();
+        if (!selected) return;
+        setView((current) => (current?.kind === 'panel' ? current : { kind: 'trigger', ...selected }));
       });
     };
     const onMouseDown = (event: MouseEvent) => {
@@ -54,11 +65,17 @@ export function Overlay({ host }: { host: HTMLElement }) {
     // Cuộn trang thì nút nhỏ lệch chỗ nên ẩn đi
     const onScroll = () => setView((current) => (current?.kind === 'trigger' ? null : current));
 
+    const onMessage = (message: TranslateSelectionMessage) => {
+      if (message.type === 'translate-selection') shortcutRef.current();
+    };
+
+    browser.runtime.onMessage.addListener(onMessage);
     document.addEventListener('mouseup', onMouseUp, true);
     document.addEventListener('mousedown', onMouseDown, true);
     document.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('scroll', onScroll, true);
     return () => {
+      browser.runtime.onMessage.removeListener(onMessage);
       document.removeEventListener('mouseup', onMouseUp, true);
       document.removeEventListener('mousedown', onMouseDown, true);
       document.removeEventListener('keydown', onKeyDown, true);
@@ -66,7 +83,7 @@ export function Overlay({ host }: { host: HTMLElement }) {
     };
   }, [enabled, host]);
 
-  if (!settings || !enabled || !view) return null;
+  if (!settings || !enabled) return null;
 
   const openPanel = async (text: string, rect: DOMRect) => {
     const id = ++requestId.current;
@@ -92,6 +109,12 @@ export function Overlay({ host }: { host: HTMLElement }) {
     if (id === requestId.current) setView({ kind: 'panel', text, position, response });
   };
 
+  // Gán lại mỗi lần render để listener ở trên luôn dùng settings mới nhất
+  shortcutRef.current = () => {
+    const selected = readSelection();
+    if (selected) void openPanel(selected.text, selected.rect);
+  };
+
   const copy = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -100,6 +123,8 @@ export function Overlay({ host }: { host: HTMLElement }) {
       setCopyLabel('Không copy được');
     }
   };
+
+  if (!view) return null;
 
   if (view.kind === 'trigger') {
     const viewport = { width: window.innerWidth, height: window.innerHeight };

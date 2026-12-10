@@ -10,5 +10,12 @@ export default defineConfig({
     description: 'Dịch đoạn bôi đen bằng AI, dùng cá nhân',
     permissions: ['storage'],
     host_permissions: ['https://generativelanguage.googleapis.com/*'],
+    commands: {
+      // Chọn phím không đụng phím tắt sẵn có; đổi ở brave://extensions/shortcuts
+      'translate-selection': {
+        suggested_key: { default: 'Alt+Q' },
+        description: 'Dịch đoạn đang bôi đen',
+      },
+    },
   },
 });

@@ -8,6 +8,11 @@ export interface TranslateMessage {
   tone: Tone;
 }
 
+// Chiều ngược lại: service worker báo content script khi người dùng bấm phím tắt
+export interface TranslateSelectionMessage {
+  type: 'translate-selection';
+}
+
 export type TranslateResponse =
   | { ok: true; sourceLang: string; translation: string }
   | { ok: false; error: string };
