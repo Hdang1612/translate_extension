@@ -14,5 +14,6 @@ export interface TranslateSelectionMessage {
 }
 
 export type TranslateResponse =
-  | { ok: true; sourceLang: string; translation: string }
+  // sourceCode là mã ngôn ngữ ("en", "ja"…) để chọn giọng đọc
+  | { ok: true; sourceLang: string; sourceCode: string; translation: string }
   | { ok: false; error: string };

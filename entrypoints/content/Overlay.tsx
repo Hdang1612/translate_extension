@@ -6,8 +6,10 @@ import type {
   TranslateSelectionMessage,
 } from '../../utils/messages';
 import { LANGUAGES } from '../../utils/settings';
+import { speak, stopSpeaking } from '../../utils/speech';
 import { useSettings } from '../../utils/useSettings';
 import { placeNear, type Point } from './position';
+import { SpeakButton } from './SpeakButton';
 
 const PANEL = { width: 320, height: 260 };
 const TRIGGER = { width: 32, height: 32 };
@@ -29,12 +31,21 @@ export function Overlay({ host }: { host: HTMLElement }) {
   const [settings] = useSettings();
   const [view, setView] = useState<View | null>(null);
   const [copyLabel, setCopyLabel] = useState('Copy');
+  const [speaking, setSpeaking] = useState<'source' | 'result' | null>(null);
+  const [speechError, setSpeechError] = useState('');
   const requestId = useRef(0);
   const shortcutRef = useRef(() => {});
   const enabled = settings?.enabled ?? false;
 
+  const resetSpeech = () => {
+    stopSpeaking();
+    setSpeaking(null);
+    setSpeechError('');
+  };
+
   const close = () => {
     requestId.current += 1;
+    resetSpeech();
     setView(null);
   };
 
@@ -90,6 +101,7 @@ export function Overlay({ host }: { host: HTMLElement }) {
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     const position = placeNear(rect, PANEL, viewport);
     setCopyLabel('Copy');
+    resetSpeech();
     setView({ kind: 'panel', text, position, response: null });
 
     const message: TranslateMessage = {
@@ -122,6 +134,17 @@ export function Overlay({ host }: { host: HTMLElement }) {
     } catch {
       setCopyLabel('Không copy được');
     }
+  };
+
+  const toggleSpeech = (which: 'source' | 'result', value: string, lang: string) => {
+    if (speaking === which) {
+      resetSpeech();
+      return;
+    }
+    const done = () => setSpeaking((current) => (current === which ? null : current));
+    const started = speak(value, lang, done);
+    setSpeaking(started ? which : null);
+    setSpeechError(started ? '' : 'Máy chưa có giọng đọc cho ngôn ngữ này.');
   };
 
   if (!view) return null;
@@ -158,15 +181,34 @@ export function Overlay({ host }: { host: HTMLElement }) {
         </strong>
         <button type="button" onClick={close} aria-label="Đóng">✕</button>
       </header>
-      <p className="source">{text}</p>
-      <p className="result" role="status">
-        {!response ? 'Đang dịch…' : response.ok ? response.translation : response.error}
-      </p>
+      <div className="block block-source">
+        <p className="source">{text}</p>
+        {response?.ok && (
+          <SpeakButton
+            label="Đọc bản gốc"
+            playing={speaking === 'source'}
+            onClick={() => toggleSpeech('source', text, response.sourceCode)}
+          />
+        )}
+      </div>
+      <div className="block block-result">
+        <p className="result" role="status">
+          {!response ? 'Đang dịch…' : response.ok ? response.translation : response.error}
+        </p>
+        {response?.ok && (
+          <SpeakButton
+            label="Đọc bản dịch"
+            playing={speaking === 'result'}
+            onClick={() => toggleSpeech('result', response.translation, settings.targetLang)}
+          />
+        )}
+      </div>
       {response?.ok && (
         <footer>
           <button type="button" onClick={() => void copy(response.translation)}>{copyLabel}</button>
         </footer>
       )}
+      {speechError && <p className="hint" role="alert">{speechError}</p>}
     </section>
   );
 }

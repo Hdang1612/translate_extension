@@ -51,7 +51,8 @@
 }
 
 header { display: flex; align-items: center; justify-content: space-between; }
-footer { display: flex; justify-content: flex-end; }
+footer { display: flex; justify-content: flex-end; gap: 6px; }
+.hint { color: var(--muted); font-size: 12px; }
 
 .source,
 .result { overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -60,7 +61,23 @@ footer { display: flex; justify-content: flex-end; }
 .source,
 .result { scrollbar-width: thin; scrollbar-color: #4a4d55 transparent; }
 
-.source { flex-shrink: 0; max-height: 64px; color: var(--muted); font-size: 12px; }
+.block { display: flex; gap: 6px; }
+.block > p { flex: 1; min-width: 0; }
+.block-source { flex-shrink: 0; }
+.block-result { flex: 1; min-height: 0; }
+
+.panel .speak {
+  display: flex;
+  align-self: flex-start;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.panel .speak:hover { background: var(--surface); color: var(--text); }
+.panel .speak.playing { color: var(--accent); }
+
+.source { max-height: 64px; color: var(--muted); font-size: 12px; }
 .result { flex: 1; min-height: 40px; max-height: 100px; padding: 8px; border-radius: 8px; background: var(--surface); }
 
 /* Sau khi người dùng kéo, trình duyệt ghi height vào style: lúc đó cho bản dịch giãn hết khung */
